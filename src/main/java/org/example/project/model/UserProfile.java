@@ -11,7 +11,7 @@ import lombok.Setter;
 public class UserProfile {
 
     @Id
-    private Integer id;
+    private Long id;
 
     private String fullName;
     private String phone;

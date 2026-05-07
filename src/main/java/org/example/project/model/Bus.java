@@ -14,7 +14,7 @@ public class Bus {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
+    private Long id;
 
     @NotBlank(message = "Biển số xe không được để trống")
     @Column(name = "license_plate", nullable = false)
@@ -31,4 +31,15 @@ public class Bus {
     private String brand;
     private String driverName;
 
+    public Bus(String licensePlate, String busType, Integer totalSeats, String brand, String driverName) {
+        this.licensePlate = licensePlate;
+        this.busType = busType;
+        this.totalSeats = totalSeats;
+        this.brand = brand;
+        this.driverName = driverName;
+    }
+
+    public Bus() {
+
+    }
 }

@@ -50,7 +50,7 @@ public class BusController {
     }
 
     @GetMapping("/buses/delete/{id}")
-    public String deleteBus(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+    public String deleteBus(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
             busService.deleteBus(id);
             redirectAttributes.addFlashAttribute("successMessage", "Xóa xe thành công!");
@@ -62,7 +62,7 @@ public class BusController {
 
     @GetMapping("/buses/{id}")
     @ResponseBody
-    public Bus getBusById(@PathVariable Integer id) {
+    public Bus getBusById(@PathVariable Long id) {
         Bus bus = busService.getBusById(id);
         if (bus == null) {
             throw new RuntimeException("Không tìm thấy xe");

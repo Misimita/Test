@@ -24,12 +24,12 @@ public class BusService {
         busRepository.save(bus);
     }
 
-    public Bus getBusById(Integer id) {
+    public Bus getBusById(Long id) {
         Optional<Bus> bus = busRepository.findById(id);
         return bus.orElse(null);
     }
 
-    public void deleteBus(Integer id) {
+    public void deleteBus(Long id) {
         busRepository.deleteById(id);
     }
 }

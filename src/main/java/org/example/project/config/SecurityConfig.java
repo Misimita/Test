@@ -19,7 +19,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/login", "/register").permitAll()
+                        .requestMatchers("/", "/login", "/register", "/css/**", "/js/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/staff/**").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers("/passenger/**").hasAnyRole("PASSENGER", "STAFF", "ADMIN")
@@ -38,13 +38,14 @@ public class SecurityConfig {
                             } else if (role.equals("ROLE_STAFF")) {
                                 response.sendRedirect("/staff/dashboard");
                             } else {
-                                response.sendRedirect("/passenger/profile");
+                                response.sendRedirect("/passenger/home");
                             }
                         })
                         .permitAll()
                 )
                 .logout(logout -> logout
-                        .logoutSuccessUrl("/login?/")
+                        .logoutUrl("/logout")                    // ← Chuẩn Spring Securit
+                        .logoutSuccessUrl("/")                   // ← Về trang chủ sau logout
                         .permitAll()
                 );
 
