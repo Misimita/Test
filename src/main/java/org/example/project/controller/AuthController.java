@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 @Controller
 public class AuthController {
@@ -41,5 +42,18 @@ public class AuthController {
         userRepository.save(user);
 
         return "redirect:/login?success";
+    }
+
+    // ==================== LOGIN SUCCESS HANDLER ====================
+    @GetMapping("/")
+    public String home(Authentication authentication, Model model) {
+        if (authentication != null && authentication.isAuthenticated()) {
+            String username = authentication.getName();
+            User user = userRepository.findByUsername(username);
+            if (user != null) {
+                model.addAttribute("currentUser", user);   // Truyền ID + thông tin user vào index
+            }
+        }
+        return "index";
     }
 }

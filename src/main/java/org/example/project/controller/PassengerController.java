@@ -26,11 +26,18 @@ public class PassengerController {
         String username = authentication.getName();
         User user = userRepository.findByUsername(username);
 
-        UserProfile profile = userProfileRepository.findById(user.getId()).orElse(new UserProfile());
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        UserProfile profile = userProfileRepository.findById(user.getId())
+                .orElse(new UserProfile());
+
         profile.setId(user.getId());
         profile.setUser(user);
 
         model.addAttribute("profile", profile);
+        model.addAttribute("user", user);   // Để hiển thị username, role...
         return "passenger/profile";
     }
 
@@ -38,6 +45,10 @@ public class PassengerController {
     public String updateProfile(@ModelAttribute UserProfile profile, Authentication authentication) {
         String username = authentication.getName();
         User user = userRepository.findByUsername(username);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
 
         profile.setId(user.getId());
         profile.setUser(user);
