@@ -1,6 +1,7 @@
 package org.example.project.config;
 
 import org.example.project.dto.Role;
+import org.example.project.dto.SeatStatus;
 import org.example.project.model.*;
 import org.example.project.repository.*;
 import org.springframework.boot.CommandLineRunner;
@@ -139,7 +140,7 @@ public class DataSeeder implements CommandLineRunner {
             Seat seat = new Seat();
             seat.setTrip(trip);
             seat.setSeatNumber("A" + i);
-            seat.setStatus("available");
+            seat.setStatus(SeatStatus.AVAILABLE);
             seatRepository.save(seat);
         }
     }
