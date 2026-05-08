@@ -39,12 +39,7 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.count() > 0) {
-            System.out.println("✅ Dữ liệu đã tồn tại, bỏ qua DataSeeder.");
-            return;
-        }
-
-        System.out.println("🌱 Bắt đầu seed dữ liệu cho Bus Ticket Pro...");
+        System.out.println("🌱 Bắt đầu kiểm tra và seed dữ liệu Bus Ticket Pro...");
 
         seedUsers();
         seedLocations();
@@ -56,12 +51,15 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedUsers() {
-        User admin = createUser("admin", "123456", Role.ADMIN);
-        User staff = createUser("staff", "123456", Role.STAFF);
-        User passenger = createUser("passenger", "123456", Role.PASSENGER);
-
-        userRepository.saveAll(List.of(admin, staff, passenger));
-        System.out.println("→ Đã tạo 3 tài khoản mẫu");
+        if (userRepository.count() == 0) {
+            User admin = createUser("admin", "123456", Role.ADMIN);
+            User staff = createUser("staff", "123456", Role.STAFF);
+            User passenger = createUser("passenger", "123456", Role.PASSENGER);
+            userRepository.saveAll(List.of(admin, staff, passenger));
+            System.out.println("→ Đã tạo 3 tài khoản mẫu");
+        } else {
+            System.out.println("→ Users đã tồn tại → bỏ qua");
+        }
     }
 
     private User createUser(String username, String password, Role role) {
@@ -73,50 +71,81 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedLocations() {
-        String[] locations = {"Hà Nội", "Hải Phòng", "Nam Định", "Thái Bình", "Thanh Hóa", "Ninh Bình"};
-        for (String name : locations) {
-            Location loc = new Location();
-            loc.setName(name);
-            locationRepository.save(loc);
+        if (locationRepository.count() == 0) {
+            String[] names = {"Hà Nội", "Hải Phòng", "Nam Định", "Thái Bình", "Thanh Hóa", "Ninh Bình"};
+            for (String name : names) {
+                Location loc = new Location();
+                loc.setName(name);
+                locationRepository.save(loc);
+            }
+            System.out.println("→ Đã seed Locations");
+        } else {
+            System.out.println("→ Locations đã tồn tại → bỏ qua");
         }
     }
 
     private void seedRoutes() {
-        List<Location> locations = locationRepository.findAll();
-        Location hn = locations.stream().filter(l -> l.getName().equals("Hà Nội")).findFirst().orElseThrow();
-        Location hp = locations.stream().filter(l -> l.getName().equals("Hải Phòng")).findFirst().orElseThrow();
-        Location nd = locations.stream().filter(l -> l.getName().equals("Nam Định")).findFirst().orElseThrow();
-        Location tb = locations.stream().filter(l -> l.getName().equals("Thái Bình")).findFirst().orElseThrow();
+        if (routeRepository.count() == 0) {
+            // Logic seed routes (giữ nguyên code cũ của bạn)
+            List<Location> locations = locationRepository.findAll();
+            Location hn = locations.stream().filter(l -> l.getName().equals("Hà Nội")).findFirst().orElseThrow();
+            Location hp = locations.stream().filter(l -> l.getName().equals("Hải Phòng")).findFirst().orElseThrow();
+            Location nd = locations.stream().filter(l -> l.getName().equals("Nam Định")).findFirst().orElseThrow();
+            Location tb = locations.stream().filter(l -> l.getName().equals("Thái Bình")).findFirst().orElseThrow();
 
-        Route r1 = new Route(hn, hp, 120);
-        Route r2 = new Route(hn, nd, 85);
-        Route r3 = new Route(nd, hp, 140);
-        Route r4 = new Route(hn, tb, 95);
+            Route r1 = new Route(hn, hp, 120);
+            Route r2 = new Route(hn, nd, 85);
+            Route r3 = new Route(nd, hp, 140);
+            Route r4 = new Route(hn, tb, 95);
 
-        routeRepository.saveAll(List.of(r1, r2, r3, r4));
+            routeRepository.saveAll(List.of(r1, r2, r3, r4));
+            System.out.println("→ Đã seed Routes");
+        } else {
+            System.out.println("→ Routes đã tồn tại → bỏ qua");
+        }
     }
 
     private void seedBuses() {
-        Bus b1 = new Bus("29B-123.45", "Giường nằm", 40, "Thành Bưởi", "Nguyễn Văn A");
-        Bus b2 = new Bus("30F-567.89", "Limousine", 29, "Mai Linh", "Trần Thị B");
-        Bus b3 = new Bus("15A-999.99", "Ghế ngồi", 45, "Hoàng Long", "Lê Văn C");
+        if (busRepository.count() == 0) {
+            Bus b1 = new Bus("29B-123.45", "Giường nằm", 40, "Thành Bưởi", "Nguyễn Văn A");
+            Bus b2 = new Bus("30F-567.89", "Limousine", 29, "Mai Linh", "Trần Thị B");
+            Bus b3 = new Bus("15A-999.99", "Ghế ngồi", 45, "Hoàng Long", "Lê Văn C");
 
-        busRepository.saveAll(List.of(b1, b2, b3));
+            busRepository.saveAll(List.of(b1, b2, b3));
+            System.out.println("→ Đã seed Buses");
+        } else {
+            System.out.println("→ Buses đã tồn tại → bỏ qua");
+        }
     }
 
     private void seedTripsAndSeats() {
+        // Xóa dữ liệu cũ để seed lại sạch
+        seatRepository.deleteAll();
+        tripRepository.deleteAll();
+
         List<Route> routes = routeRepository.findAll();
         List<Bus> buses = busRepository.findAll();
 
+        System.out.println("→ Số Route: " + routes.size() + " | Số Bus: " + buses.size());
+
+        if (routes.isEmpty() || buses.isEmpty()) {
+            System.out.println("⚠️ Chưa có Route hoặc Bus, bỏ qua seed Trip");
+            return;
+        }
+
         LocalDate tomorrow = LocalDate.now().plusDays(1);
 
-        // Tạo một số chuyến xe
         createTrip(routes.get(0), buses.get(0), tomorrow, LocalTime.of(7, 30), new BigDecimal("250000"));
-        createTrip(routes.get(0), buses.get(1), tomorrow, LocalTime.of(14, 0), new BigDecimal("320000"));
-        createTrip(routes.get(1), buses.get(2), tomorrow, LocalTime.of(9, 0), new BigDecimal("180000"));
-        createTrip(routes.get(2), buses.get(0), tomorrow.plusDays(1), LocalTime.of(6, 30), new BigDecimal("280000"));
 
-        System.out.println("→ Đã tạo trips và ghế ngồi");
+        if (buses.size() > 1) {
+            createTrip(routes.get(0), buses.get(1), tomorrow, LocalTime.of(14, 0), new BigDecimal("320000"));
+        }
+
+        if (routes.size() > 1 && buses.size() > 2) {
+            createTrip(routes.get(1), buses.get(2), tomorrow, LocalTime.of(9, 0), new BigDecimal("180000"));
+        }
+
+        System.out.println("→ Đã seed lại Trips và Seats thành công!");
     }
 
     private void createTrip(Route route, Bus bus, LocalDate date, LocalTime time, BigDecimal price) {
@@ -129,13 +158,16 @@ public class DataSeeder implements CommandLineRunner {
         trip.setStatus("active");
         tripRepository.save(trip);
 
-        // Tạo ghế cho chuyến
+        // Tạo ghế - cách viết rõ ràng hơn
         for (int i = 1; i <= bus.getTotalSeats(); i++) {
             Seat seat = new Seat();
             seat.setTrip(trip);
-            seat.setSeatNumber("A" + String.format("%02d", i));
+            seat.setSeatNumber("A" + String.format("%02d", i));   // Ví dụ: A01, A02...
             seat.setStatus(SeatStatus.AVAILABLE);
+
             seatRepository.save(seat);
         }
+
+        System.out.println("   → Đã tạo " + bus.getTotalSeats() + " ghế cho chuyến " + trip.getId());
     }
 }

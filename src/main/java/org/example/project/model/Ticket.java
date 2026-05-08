@@ -1,8 +1,9 @@
 package org.example.project.model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
+import org.example.project.dto.TicketStatus;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -10,31 +11,33 @@ import java.time.LocalDateTime;
 @Table(name = "tickets")
 @Getter
 @Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Ticket {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String ticketCode;
-
     @ManyToOne
-    @JoinColumn(name = "user_id")
-    private User user;
-
-    @ManyToOne
-    @JoinColumn(name = "trip_id")
+    @JoinColumn(name = "trip_id", nullable = false)
     private Trip trip;
 
     @ManyToOne
-    @JoinColumn(name = "seat_id")
+    @JoinColumn(name = "seat_id", nullable = false)
     private Seat seat;
 
     private String passengerName;
-    private String passengerPhone;
+    private String phone;
+    private String email;
+
+    @Column(nullable = false)
     private BigDecimal totalPrice;
 
-    private String status = "pending";
+    @Enumerated(EnumType.STRING)
+    private TicketStatus status = TicketStatus.PENDING;
 
-    private LocalDateTime bookedAt = LocalDateTime.now();
+    private LocalDateTime bookingTime;
+
+    private String ticketCode; // Mã vé ngẫu nhiên
 }

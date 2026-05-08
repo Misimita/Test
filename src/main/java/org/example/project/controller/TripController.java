@@ -1,12 +1,15 @@
 package org.example.project.controller;
 
+import lombok.RequiredArgsConstructor;
 import org.example.project.model.Route;
 import org.example.project.model.Seat;
 import org.example.project.model.Trip;
+import org.example.project.repository.SeatRepository;
 import org.example.project.service.LocationService;
 import org.example.project.service.RouteService;
 import org.example.project.service.SeatService;
 import org.example.project.service.TripService;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -21,13 +24,15 @@ public class TripController {
     private final SeatService seatService;
     private final LocationService locationService;
     private final RouteService routeService;
+    private final SeatRepository seatRepository;
 
     public TripController(TripService tripService, SeatService seatService,
-                          LocationService locationService, RouteService routeService) {
+                          LocationService locationService, RouteService routeService, SeatRepository seatRepository) {
         this.tripService = tripService;
         this.seatService = seatService;
         this.locationService = locationService;
         this.routeService = routeService;
+        this.seatRepository = seatRepository;
     }
 
     // Tìm kiếm chuyến và hiển thị luôn trên trang home
@@ -57,11 +62,25 @@ public class TripController {
 
     @GetMapping("/{tripId}/seats")
     public String viewSeatMap(@PathVariable Long tripId, Model model) {
+
         Trip trip = tripService.getTripById(tripId);
+        if (trip == null) {
+            model.addAttribute("error", "Không tìm thấy chuyến xe!");
+            return "error";
+        }
+
         List<Seat> seats = seatService.getSeatsByTrip(tripId);
+        long seatCount = seatRepository.countByTripId(tripId);   // Thêm dòng này
+
+        System.out.println("=== DEBUG SEAT MAP ===");
+        System.out.println("Trip ID: " + tripId);
+        System.out.println("Số ghế theo query: " + seats.size());
+        System.out.println("Số ghế trong DB (count): " + seatCount);
 
         model.addAttribute("trip", trip);
         model.addAttribute("seats", seats);
+        model.addAttribute("bus", trip.getBus());
+
         return "passenger/seat-map";
     }
 }

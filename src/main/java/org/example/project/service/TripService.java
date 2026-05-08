@@ -15,13 +15,19 @@ public class TripService {
         this.tripRepository = tripRepository;
     }
 
+
+
     public List<Trip> findTripsByLocationsAndDate(Long departureId, Long destinationId, LocalDate departureDate) {
         return tripRepository.findByRoute_FromLocation_IdAndRoute_ToLocation_IdAndDepartureDate(
                 departureId, destinationId, departureDate);
     }
 
+    // Trong TripService.java
     public Trip getTripById(Long id) {
-        return tripRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy chuyến xe với ID: " + id));
+        return tripRepository.findByIdWithDetails(id).orElse(null);
+    }
+
+    public List<Trip> getAllTripsAvailable() {
+        return tripRepository.findAllAvailableTrips();
     }
 }

@@ -18,7 +18,7 @@ public class SeatService {
     }
 
     public List<Seat> getSeatsByTrip(Long tripId) {
-        return seatRepository.findByTripId(tripId);
+        return seatRepository.findByTripIdOrderBySeatNumber(tripId);
     }
 
     @Transactional

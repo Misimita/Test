@@ -25,9 +25,15 @@ public class Trip {
     @JoinColumn(name = "bus_id")
     private Bus bus;
 
+    @Column(name = "departure_date", nullable = false)
     private LocalDate departureDate;
+
+    @Column(name = "departure_time", nullable = false)
     private LocalTime departureTime;
+
+    @Column(nullable = false)
     private BigDecimal price;
 
+    @Column(length = 20)
     private String status = "active";
 }

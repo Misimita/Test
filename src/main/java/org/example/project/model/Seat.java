@@ -15,12 +15,15 @@ public class Seat {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "trip_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "trip_id", nullable = false)
     private Trip trip;
 
+    @Column(name = "seat_number", nullable = false)
     private String seatNumber;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private SeatStatus status = SeatStatus.AVAILABLE;
+
 }
