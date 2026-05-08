@@ -24,7 +24,8 @@ public class TripService {
 
     // Trong TripService.java
     public Trip getTripById(Long id) {
-        return tripRepository.findByIdWithDetails(id).orElse(null);
+        return tripRepository.findByIdWithDetails(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy chuyến xe ID: " + id));
     }
 
     public List<Trip> getAllTripsAvailable() {

@@ -24,9 +24,12 @@ public class DataSeeder implements CommandLineRunner {
     private final SeatRepository seatRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public DataSeeder(UserRepository userRepository, LocationRepository locationRepository,
-                      RouteRepository routeRepository, BusRepository busRepository,
-                      TripRepository tripRepository, SeatRepository seatRepository,
+    public DataSeeder(UserRepository userRepository,
+                      LocationRepository locationRepository,
+                      RouteRepository routeRepository,
+                      BusRepository busRepository,
+                      TripRepository tripRepository,
+                      SeatRepository seatRepository,
                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.locationRepository = locationRepository;
@@ -55,6 +58,7 @@ public class DataSeeder implements CommandLineRunner {
             User admin = createUser("admin", "123456", Role.ADMIN);
             User staff = createUser("staff", "123456", Role.STAFF);
             User passenger = createUser("passenger", "123456", Role.PASSENGER);
+
             userRepository.saveAll(List.of(admin, staff, passenger));
             System.out.println("→ Đã tạo 3 tài khoản mẫu");
         } else {
@@ -86,7 +90,6 @@ public class DataSeeder implements CommandLineRunner {
 
     private void seedRoutes() {
         if (routeRepository.count() == 0) {
-            // Logic seed routes (giữ nguyên code cũ của bạn)
             List<Location> locations = locationRepository.findAll();
             Location hn = locations.stream().filter(l -> l.getName().equals("Hà Nội")).findFirst().orElseThrow();
             Location hp = locations.stream().filter(l -> l.getName().equals("Hải Phòng")).findFirst().orElseThrow();
@@ -119,14 +122,16 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedTripsAndSeats() {
-        // Xóa dữ liệu cũ để seed lại sạch
-        seatRepository.deleteAll();
-        tripRepository.deleteAll();
+        // Chỉ seed Trip nếu chưa có dữ liệu (tránh ID tăng mỗi lần restart)
+        if (tripRepository.count() > 0) {
+            System.out.println("→ Trips đã tồn tại (" + tripRepository.count() + " chuyến) → bỏ qua seed Trip & Seat");
+            return;
+        }
+
+        System.out.println("→ Bắt đầu seed Trips và Seats...");
 
         List<Route> routes = routeRepository.findAll();
         List<Bus> buses = busRepository.findAll();
-
-        System.out.println("→ Số Route: " + routes.size() + " | Số Bus: " + buses.size());
 
         if (routes.isEmpty() || buses.isEmpty()) {
             System.out.println("⚠️ Chưa có Route hoặc Bus, bỏ qua seed Trip");
@@ -145,7 +150,7 @@ public class DataSeeder implements CommandLineRunner {
             createTrip(routes.get(1), buses.get(2), tomorrow, LocalTime.of(9, 0), new BigDecimal("180000"));
         }
 
-        System.out.println("→ Đã seed lại Trips và Seats thành công!");
+        System.out.println("✅ Đã seed Trips và Seats thành công!");
     }
 
     private void createTrip(Route route, Bus bus, LocalDate date, LocalTime time, BigDecimal price) {
@@ -156,18 +161,18 @@ public class DataSeeder implements CommandLineRunner {
         trip.setDepartureTime(time);
         trip.setPrice(price);
         trip.setStatus("active");
+
         tripRepository.save(trip);
 
-        // Tạo ghế - cách viết rõ ràng hơn
+        // Tạo ghế cho chuyến xe
         for (int i = 1; i <= bus.getTotalSeats(); i++) {
             Seat seat = new Seat();
             seat.setTrip(trip);
-            seat.setSeatNumber("A" + String.format("%02d", i));   // Ví dụ: A01, A02...
+            seat.setSeatNumber("A" + String.format("%02d", i));
             seat.setStatus(SeatStatus.AVAILABLE);
-
             seatRepository.save(seat);
         }
 
-        System.out.println("   → Đã tạo " + bus.getTotalSeats() + " ghế cho chuyến " + trip.getId());
+        System.out.println(" → Đã tạo chuyến " + trip.getId() + " với " + bus.getTotalSeats() + " ghế");
     }
 }

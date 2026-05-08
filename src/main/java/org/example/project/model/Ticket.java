@@ -3,7 +3,6 @@ package org.example.project.model;
 import jakarta.persistence.*;
 import lombok.*;
 import org.example.project.dto.TicketStatus;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -27,8 +26,17 @@ public class Ticket {
     @JoinColumn(name = "seat_id", nullable = false)
     private Seat seat;
 
+    @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @Column(name = "passenger_name", nullable = false)
     private String passengerName;
+
+    @Column(name = "passenger_phone", nullable = false)   // ← Sửa thành passenger_phone
     private String phone;
+
+    @Column(name = "email")
     private String email;
 
     @Column(nullable = false)
@@ -39,5 +47,6 @@ public class Ticket {
 
     private LocalDateTime bookingTime;
 
-    private String ticketCode; // Mã vé ngẫu nhiên
+    @Column(name = "ticket_code", nullable = false, unique = true)
+    private String ticketCode;
 }

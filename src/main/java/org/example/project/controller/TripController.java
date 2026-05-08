@@ -11,6 +11,7 @@ import org.example.project.service.SeatService;
 import org.example.project.service.TripService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
@@ -61,25 +62,27 @@ public class TripController {
     }
 
     @GetMapping("/{tripId}/seats")
+    @Transactional(readOnly = true)
     public String viewSeatMap(@PathVariable Long tripId, Model model) {
 
         Trip trip = tripService.getTripById(tripId);
+
         if (trip == null) {
-            model.addAttribute("error", "Không tìm thấy chuyến xe!");
+            model.addAttribute("error", "Không tìm thấy chuyến xe với ID: " + tripId);
             return "error";
         }
 
         List<Seat> seats = seatService.getSeatsByTrip(tripId);
-        long seatCount = seatRepository.countByTripId(tripId);   // Thêm dòng này
 
-        System.out.println("=== DEBUG SEAT MAP ===");
-        System.out.println("Trip ID: " + tripId);
-        System.out.println("Số ghế theo query: " + seats.size());
-        System.out.println("Số ghế trong DB (count): " + seatCount);
+        System.out.println("=== DEBUG SEAT MAP SUCCESS ===");
+        System.out.println("Trip ID     : " + tripId);
+        System.out.println("Tuyến đường : " + trip.getRoute().getFromLocation().getName()
+                + " → " + trip.getRoute().getToLocation().getName());
+        System.out.println("Xe          : " + trip.getBus().getLicensePlate());
+        System.out.println("Số ghế      : " + seats.size());
 
         model.addAttribute("trip", trip);
         model.addAttribute("seats", seats);
-        model.addAttribute("bus", trip.getBus());
 
         return "passenger/seat-map";
     }
