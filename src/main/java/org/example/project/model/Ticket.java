@@ -33,13 +33,13 @@ public class Ticket {
     @Column(name = "passenger_name", nullable = false)
     private String passengerName;
 
-    @Column(name = "passenger_phone", nullable = false)   // ← Sửa thành passenger_phone
+    @Column(name = "passenger_phone", nullable = false)
     private String phone;
 
     @Column(name = "email")
     private String email;
 
-    @Column(nullable = false)
+    @Column(name = "total_price", nullable = false, precision = 10, scale = 2)  // ← SỬA Ở ĐÂY
     private BigDecimal totalPrice;
 
     @Enumerated(EnumType.STRING)

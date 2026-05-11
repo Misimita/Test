@@ -36,7 +36,7 @@ public class SecurityConfig {
                             if (role.equals("ROLE_ADMIN")) {
                                 response.sendRedirect("/admin/buses");
                             } else if (role.equals("ROLE_STAFF")) {
-                                response.sendRedirect("/staff/dashboard");
+                                response.sendRedirect("/staff/pending-tickets");   // ← Đã sửa thành trang mới
                             } else {
                                 response.sendRedirect("/passenger/home");
                             }
@@ -44,8 +44,8 @@ public class SecurityConfig {
                         .permitAll()
                 )
                 .logout(logout -> logout
-                        .logoutUrl("/logout")                    // ← Chuẩn Spring Securit
-                        .logoutSuccessUrl("/")                   // ← Về trang chủ sau logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/")
                         .permitAll()
                 );
 
