@@ -65,4 +65,36 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Seat s WHERE s.id = :seatId")
     Optional<Seat> findSeatByIdForUpdate(@Param("seatId") Long seatId);
+
+    //HƯỚNG 4: THỐNG KÊ
+
+    // Doanh thu theo tháng
+    @Query("SELECT COALESCE(SUM(t.totalPrice), 0) FROM Ticket t " +
+            "WHERE t.status = 'PAID' AND FUNCTION('MONTH', t.bookingTime) = :month " +
+            "AND FUNCTION('YEAR', t.bookingTime) = :year")
+    Long getRevenueByMonth(@Param("month") int month, @Param("year") int year);
+
+    // Thống kê số lượng vé theo trạng thái
+    @Query("SELECT t.status, COUNT(t) FROM Ticket t GROUP BY t.status")
+    List<Object[]> getTicketCountByStatus();
+
+    // Top 5 chuyến xe được đặt nhiều nhất
+    @Query("""
+    SELECT t.trip.id, 
+           CONCAT(r.fromLocation.name, ' → ', r.toLocation.name) as routeName,
+           t.trip.departureDate,
+           t.trip.departureTime,
+           b.licensePlate,
+           COUNT(t) as ticketCount
+    FROM Ticket t
+    JOIN t.trip tr
+    JOIN tr.route r
+    JOIN tr.bus b
+    WHERE t.status = 'PAID'
+    GROUP BY t.trip.id, r.fromLocation.name, r.toLocation.name, 
+             t.trip.departureDate, t.trip.departureTime, b.licensePlate
+    ORDER BY COUNT(t) DESC
+    LIMIT 5
+    """)
+    List<Object[]> getTop5BookedTrips();
 }
