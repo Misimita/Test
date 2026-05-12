@@ -1,40 +1,68 @@
 package org.example.project.repository;
 
 import org.example.project.dto.TicketStatus;
+import org.example.project.model.Seat;
 import org.example.project.model.Ticket;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
-    @Query("""
-    SELECT t FROM Ticket t
-    JOIN FETCH t.trip tr
-    JOIN FETCH tr.bus b
-    JOIN FETCH tr.route r
-    JOIN FETCH r.fromLocation fl
-    JOIN FETCH r.toLocation tl
-    JOIN FETCH t.seat s
-    WHERE t.ticketCode = :ticketCode 
-      AND t.phone = :phone
-""")
-    Optional<Ticket> findTicketWithDetails(@Param("ticketCode") String ticketCode, @Param("phone") String phone);
 
+    // CORE-07: Xem chi tiết vé + kiểm tra quyền sở hữu
     @Query("""
-    SELECT t FROM Ticket t
-    JOIN FETCH t.trip tr
-    JOIN FETCH tr.bus b
-    JOIN FETCH tr.route r
-    JOIN FETCH r.fromLocation fl
-    JOIN FETCH r.toLocation tl
-    JOIN FETCH t.seat s
-    WHERE t.user.username = :username
-    ORDER BY t.bookingTime DESC
-""")
+        SELECT t FROM Ticket t
+        JOIN FETCH t.trip tr
+        JOIN FETCH tr.bus b
+        JOIN FETCH tr.route r
+        JOIN FETCH r.fromLocation fl
+        JOIN FETCH r.toLocation tl
+        JOIN FETCH t.seat s
+        JOIN FETCH t.user u
+        WHERE t.id = :ticketId 
+          AND u.username = :username
+        """)
+    Optional<Ticket> findByIdWithDetailsAndUser(@Param("ticketId") Long ticketId,
+                                                @Param("username") String username);
+
+    // Tìm vé theo mã vé + số điện thoại (dùng cho tra cứu công khai)
+    @Query("""
+        SELECT t FROM Ticket t
+        JOIN FETCH t.trip tr
+        JOIN FETCH tr.bus b
+        JOIN FETCH tr.route r
+        JOIN FETCH r.fromLocation 
+        JOIN FETCH r.toLocation 
+        JOIN FETCH t.seat 
+        WHERE t.ticketCode = :code AND t.phone = :phone
+        """)
+    Optional<Ticket> findTicketWithDetails(@Param("code") String code,
+                                           @Param("phone") String phone);
+
+    // Lấy tất cả vé của một hành khách
+    @Query("""
+        SELECT t FROM Ticket t
+        JOIN FETCH t.trip tr
+        JOIN FETCH tr.bus 
+        JOIN FETCH tr.route r
+        JOIN FETCH r.fromLocation 
+        JOIN FETCH r.toLocation 
+        JOIN FETCH t.seat 
+        WHERE t.user.username = :username
+        ORDER BY t.bookingTime DESC
+        """)
     List<Ticket> findByUserUsernameOrderByBookingTimeDesc(@Param("username") String username);
 
+    // Lấy vé theo trạng thái (dùng cho Nhân viên)
     List<Ticket> findByStatusOrderByBookingTimeDesc(TicketStatus status);
+
+    // Tìm ghế theo ID có Lock (tránh race condition khi đặt vé)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Seat s WHERE s.id = :seatId")
+    Optional<Seat> findSeatByIdForUpdate(@Param("seatId") Long seatId);
 }

@@ -1,5 +1,6 @@
 package org.example.project.service;
 
+import lombok.RequiredArgsConstructor;
 import org.example.project.model.Bus;
 import org.example.project.repository.BusRepository;
 import org.springframework.stereotype.Service;
@@ -8,13 +9,10 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class BusService {
 
     private final BusRepository busRepository;
-
-    public BusService(BusRepository busRepository) {
-        this.busRepository = busRepository;
-    }
 
     public List<Bus> getAllBuses() {
         return busRepository.findAll();

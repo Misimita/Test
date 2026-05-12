@@ -1,5 +1,6 @@
 package org.example.project.service;
 
+import lombok.RequiredArgsConstructor;
 import org.example.project.dto.SeatStatus;
 import org.example.project.dto.TicketStatus;
 import org.example.project.model.Seat;
@@ -13,27 +14,30 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class TicketService {
 
     private final TicketRepository ticketRepository;
 
-    public TicketService(TicketRepository ticketRepository) {
-        this.ticketRepository = ticketRepository;
-    }
-
-    //CORE-07: XEM CHI TIẾT VÉ
+    //CORE-07: Xem chi tiết vé theo mã vé + số điện thoại
     @Transactional(readOnly = true)
     public Optional<Ticket> getTicketDetail(String ticketCode, String phone) {
+        if (ticketCode == null || phone == null) {
+            return Optional.empty();
+        }
         return ticketRepository.findTicketWithDetails(ticketCode.trim(), phone.trim());
     }
 
-    //CORE-09: LẤY DANH SÁCH VÉ CỦA USER
+     // CORE-09: Lấy danh sách vé của hành khách
     @Transactional(readOnly = true)
     public List<Ticket> getTicketsByUsername(String username) {
+        if (username == null || username.isBlank()) {
+            return List.of();
+        }
         return ticketRepository.findByUserUsernameOrderByBookingTimeDesc(username);
     }
 
-    //CORE-08: DUYỆT VÉ (STAFF)
+    // CORE-08: Nhân viên duyệt vé (PENDING → PAID)
     @Transactional
     public boolean confirmTicket(Long ticketId) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
@@ -46,7 +50,7 @@ public class TicketService {
         return true;
     }
 
-    // CORE-09: HỦY VÉ (PASSENGER)
+    //CORE-09: Hành khách hủy vé (trước 12 tiếng)
     @Transactional
     public boolean cancelTicket(Long ticketId, String username) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
@@ -59,7 +63,7 @@ public class TicketService {
             return false;
         }
 
-        // Kiểm tra thời gian hủy (phải trước 12 tiếng)
+        // Kiểm tra thời gian hủy
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime departureTime = ticket.getTrip().getDepartureDate()
                 .atTime(ticket.getTrip().getDepartureTime());
@@ -68,21 +72,29 @@ public class TicketService {
             throw new IllegalStateException("Chỉ có thể hủy vé trước 12 tiếng so với giờ khởi hành.");
         }
 
-        // Cập nhật trạng thái vé
+        // Cập nhật trạng thái
         ticket.setStatus(TicketStatus.CANCELLED);
-
-        // Giải phóng ghế
         Seat seat = ticket.getSeat();
-        seat.setStatus(SeatStatus.AVAILABLE);
+        if (seat != null) {
+            seat.setStatus(SeatStatus.AVAILABLE);
+        }
 
         ticketRepository.save(ticket);
-
         return true;
     }
 
-    //HỖ TRỢ STAFF
+    //Hỗ trợ Staff: Lấy danh sách vé đang chờ duyệt
     @Transactional(readOnly = true)
     public List<Ticket> getPendingTickets() {
         return ticketRepository.findByStatusOrderByBookingTimeDesc(TicketStatus.PENDING);
+    }
+
+     //Lấy vé theo ID + kiểm tra quyền sở hữu (dùng cho My Ticket Detail)
+    @Transactional(readOnly = true)
+    public Optional<Ticket> getTicketByIdForUser(Long ticketId, String username) {
+        if (ticketId == null || username == null) {
+            return Optional.empty();
+        }
+        return ticketRepository.findByIdWithDetailsAndUser(ticketId, username);
     }
 }

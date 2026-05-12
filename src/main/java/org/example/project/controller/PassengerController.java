@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/passenger")
@@ -37,6 +38,30 @@ public class PassengerController {
         model.addAttribute("hasTrips", allTrips != null && !allTrips.isEmpty());
 
         return "passenger/home";
+    }
+
+    // CORE-07: Xem chi tiết vé của hành khách
+    @GetMapping("/ticket-detail/{ticketId}")
+    public String viewTicketDetail(@PathVariable Long ticketId,
+                                   Authentication authentication,
+                                   Model model) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return "redirect:/login";
+        }
+
+        String username = authentication.getName();
+        // Lấy vé và kiểm tra quyền sở hữu
+        Optional<Ticket> ticketOpt = ticketService.getTicketByIdForUser(ticketId, username);
+
+        if (ticketOpt.isEmpty()) {
+            model.addAttribute("error", "Không tìm thấy vé hoặc bạn không có quyền xem vé này.");
+            return "redirect:/passenger/my-tickets";
+        }
+
+        model.addAttribute("ticket", ticketOpt.get());
+        model.addAttribute("username", username);
+
+        return "passenger/ticket-detail";
     }
 
 

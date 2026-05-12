@@ -2,7 +2,6 @@ package org.example.project.controller;
 
 import org.example.project.model.Ticket;
 import org.example.project.service.TicketService;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
