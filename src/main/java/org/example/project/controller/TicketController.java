@@ -19,7 +19,7 @@ public class TicketController {
         this.bookingService = bookingService;
     }
 
-     //API đặt vé (được gọi từ seat-map.js)
+    //API đặt vé (được gọi từ seat-map.js)
     @PostMapping("/book")
     public ResponseEntity<?> bookTicket(
             @RequestParam Long tripId,

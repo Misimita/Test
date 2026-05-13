@@ -44,7 +44,7 @@ public class AuthController {
         return "redirect:/login?success";
     }
 
-    // ==================== LOGIN SUCCESS HANDLER ====================
+    //LOGIN SUCCESS HANDLER
     @GetMapping("/")
     public String home(Authentication authentication, Model model) {
         if (authentication != null && authentication.isAuthenticated()) {
@@ -56,4 +56,5 @@ public class AuthController {
         }
         return "index";
     }
+
 }

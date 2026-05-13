@@ -11,11 +11,14 @@ import org.example.project.repository.SeatRepository;
 import org.example.project.repository.TicketRepository;
 import org.example.project.repository.TripRepository;
 import org.example.project.repository.UserRepository;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.security.GeneralSecurityException;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -29,7 +32,8 @@ public class BookingService {
     private final TripRepository tripRepository;
     private final UserRepository userRepository;
 
-    //CORE-06: Đặt vé với Transaction & Pessimistic Lock
+
+    //CORE-06: Đặt vé xe khách
     public Ticket bookTicket(Long tripId, Long seatId, String passengerName,
                              String phone, String email) {
 
@@ -37,32 +41,33 @@ public class BookingService {
 
         User currentUser = getCurrentUser();
 
-        // ==================== CORE LOGIC ====================
+        // Kiểm tra ghế có lock để tránh race condition
         Seat seat = seatRepository.findByIdForUpdate(seatId)
-                .orElseThrow(() -> new RuntimeException("Ghế không tồn tại hoặc không khả dụng"));
+                .orElseThrow(() -> new RuntimeException("Ghế không tồn tại!"));
 
         if (seat.getStatus() != SeatStatus.AVAILABLE) {
-            throw new RuntimeException("Ghế này đã được đặt bởi người khác. Vui lòng chọn ghế khác");
+            throw new RuntimeException("Ghế này đã được đặt bởi người khác. Vui lòng chọn ghế khác!");
         }
 
         Trip trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new RuntimeException("Chuyến xe không tồn tại"));
+                .orElseThrow(() -> new RuntimeException("Chuyến xe không tồn tại!"));
 
-        // Cập nhật trạng thái ghế
+        // Đổi trạng thái ghế thành PENDING
         seat.setStatus(SeatStatus.PENDING);
         seatRepository.save(seat);
 
-        // Tạo vé
+        // Tạo vé mới
         Ticket ticket = createTicket(trip, seat, currentUser, passengerName, phone, email);
 
         return ticketRepository.save(ticket);
     }
 
+
     private void validateInput(String passengerName, String phone) {
-        if (passengerName == null || passengerName.trim().isEmpty()) {
+        if (!StringUtils.hasText(passengerName)) {
             throw new RuntimeException("Họ và tên không được để trống!");
         }
-        if (phone == null || phone.trim().isEmpty()) {
+        if (!StringUtils.hasText(phone)) {
             throw new RuntimeException("Số điện thoại không được để trống!");
         }
     }
@@ -93,16 +98,12 @@ public class BookingService {
         ticket.setUser(user);
         ticket.setPassengerName(passengerName.trim());
         ticket.setPhone(phone.trim());
-        ticket.setEmail(email != null ? email.trim() : null);
+        ticket.setEmail(StringUtils.hasText(email) ? email.trim() : null);
         ticket.setTotalPrice(trip.getPrice());
         ticket.setStatus(TicketStatus.PENDING);
         ticket.setBookingTime(LocalDateTime.now());
-        ticket.setTicketCode(generateTicketCode());
+        ticket.setTicketCode("TICKET-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
 
         return ticket;
-    }
-
-    private String generateTicketCode() {
-        return "TICKET-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 }

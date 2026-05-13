@@ -1,10 +1,10 @@
 package org.example.project.service;
 
-import lombok.RequiredArgsConstructor;
 import org.example.project.dto.SeatStatus;
 import org.example.project.dto.TicketStatus;
 import org.example.project.model.Seat;
 import org.example.project.model.Ticket;
+import org.example.project.repository.SeatRepository;
 import org.example.project.repository.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,21 +14,15 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class TicketService {
 
     private final TicketRepository ticketRepository;
 
-    //CORE-07: Xem chi tiết vé theo mã vé + số điện thoại
-    @Transactional(readOnly = true)
-    public Optional<Ticket> getTicketDetail(String ticketCode, String phone) {
-        if (ticketCode == null || phone == null) {
-            return Optional.empty();
-        }
-        return ticketRepository.findTicketWithDetails(ticketCode.trim(), phone.trim());
+    public TicketService(TicketRepository ticketRepository) {
+        this.ticketRepository = ticketRepository;
     }
 
-     // CORE-09: Lấy danh sách vé của hành khách
+    // CORE-09: LẤY DANH SÁCH VÉ CỦA USER
     @Transactional(readOnly = true)
     public List<Ticket> getTicketsByUsername(String username) {
         if (username == null || username.isBlank()) {
@@ -37,7 +31,7 @@ public class TicketService {
         return ticketRepository.findByUserUsernameOrderByBookingTimeDesc(username);
     }
 
-    // CORE-08: Nhân viên duyệt vé (PENDING → PAID)
+    // CORE-08: DUYỆT VÉ (STAFF)
     @Transactional
     public boolean confirmTicket(Long ticketId) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
@@ -50,7 +44,7 @@ public class TicketService {
         return true;
     }
 
-    //CORE-09: Hành khách hủy vé (trước 12 tiếng)
+    // CORE-09: HỦY VÉ (PASSENGER)
     @Transactional
     public boolean cancelTicket(Long ticketId, String username) {
         Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
@@ -62,8 +56,7 @@ public class TicketService {
         if (!ticket.getUser().getUsername().equals(username)) {
             return false;
         }
-
-        // Kiểm tra thời gian hủy
+        // Kiểm tra thời gian hủy (trước 12 tiếng)
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime departureTime = ticket.getTrip().getDepartureDate()
                 .atTime(ticket.getTrip().getDepartureTime());
@@ -72,8 +65,8 @@ public class TicketService {
             throw new IllegalStateException("Chỉ có thể hủy vé trước 12 tiếng so với giờ khởi hành.");
         }
 
-        // Cập nhật trạng thái
         ticket.setStatus(TicketStatus.CANCELLED);
+
         Seat seat = ticket.getSeat();
         if (seat != null) {
             seat.setStatus(SeatStatus.AVAILABLE);
@@ -83,13 +76,13 @@ public class TicketService {
         return true;
     }
 
-    //Hỗ trợ Staff: Lấy danh sách vé đang chờ duyệt
+    // HỖ TRỢ STAFF
     @Transactional(readOnly = true)
     public List<Ticket> getPendingTickets() {
         return ticketRepository.findByStatusOrderByBookingTimeDesc(TicketStatus.PENDING);
     }
 
-     //Lấy vé theo ID + kiểm tra quyền sở hữu (dùng cho My Ticket Detail)
+    // Lấy vé theo ID + kiểm tra user
     @Transactional(readOnly = true)
     public Optional<Ticket> getTicketByIdForUser(Long ticketId, String username) {
         if (ticketId == null || username == null) {

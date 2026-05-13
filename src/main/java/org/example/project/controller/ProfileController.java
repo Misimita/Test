@@ -42,7 +42,7 @@ public class ProfileController {
         return "passenger/profile";
     }
 
-    // Cập nhật Profile (giữ nguyên kiểu ngắn gọn như bạn)
+    // Cập nhật Profile
     @PostMapping("/profile")
     public String updateProfile(@ModelAttribute UserProfile profile, Authentication authentication) {
         String username = authentication.getName();

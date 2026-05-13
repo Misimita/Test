@@ -77,6 +77,12 @@
 <!-- ==================== END NAVBAR ==================== -->
 
 <div class="container mt-4">
+    <div th:if="${error}" class="message error-msg">
+        <strong>Lỗi rồi</strong><span th:text="${error}"></span>
+    </div>
+    <div th:if="${success}" class="message success-msg">
+        <strong>Thành công:</strong> <span th:text="${success}"></span>
+    </div>
     <div class="card shadow" th:if="${trip != null}">
         <div class="card-header bg-white">
             <h5>
@@ -184,8 +190,8 @@
         const email = document.getElementById('email').value.trim();
         const tripId = document.getElementById('tripId').value;
 
-        if (!passengerName || !phone || !email || selectedSeats.length === 0) {
-            alert("Vui lòng nhập đầy đủ thông tin và chọn ghế!");
+        if (!passengerName || !phone || selectedSeats.length === 0) {
+            alert("Vui lòng nhập họ tên, số điện thoại và chọn ghế!");
             return;
         }
 
@@ -194,13 +200,13 @@
 
         for (let seatId of selectedSeats) {
             try {
-                const response = await fetch('/tickets/book', {
+                const response = await fetch('/tickets/book', {   // ← Đổi thành endpoint này
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                         [csrfHeader]: csrfToken
                     },
-                    credentials: 'include',           // Quan trọng để gửi session
+                    credentials: 'include',
                     body: new URLSearchParams({
                         tripId: tripId,
                         seatId: seatId,
@@ -210,23 +216,20 @@
                     })
                 });
 
-                let result = {};
-                try { result = await response.json(); } catch (e) {}
-
                 if (!response.ok) {
-                    console.error("Backend error:", result);
-                    alert(`Lỗi khi đặt ghế ${seatId}: ${result.message || 'Unknown error'}`);
+                    const errorData = await response.text();
+                    alert("Lỗi khi đặt ghế " + seatId + ": " + errorData);
                     return;
                 }
             } catch (error) {
                 console.error(error);
-                alert("Lỗi kết nối server!");
+                alert("Lỗi kết nối server khi đặt ghế " + seatId);
                 return;
             }
         }
 
-        alert("Đặt vé thành công");
-        window.location.href = "/passenger/home";
+        alert("Đặt vé thành công tất cả ghế!");
+        window.location.href = "/passenger/my-tickets";
     }
     function hideForm() {
         document.getElementById('bookingForm').style.display = 'none';
